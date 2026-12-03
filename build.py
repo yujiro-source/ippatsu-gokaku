@@ -10,6 +10,7 @@ data/questions.json を元に、site/ 以下へ静的HTMLを書き出す。
 使い方: python3 build.py
 """
 import json
+import re
 import shutil
 from datetime import date
 from html import escape
@@ -254,7 +255,16 @@ def about_page():
     return path, head(f"運営者情報｜{NAME}", f"{NAME}の運営者情報。", path) + body
 
 
+def clean(p):
+    """Cloudflare Pagesは /x.html を /x へ転送するので、URLは拡張子なしで統一する。"""
+    return p[:-5] if p.endswith(".html") else p
+
+
+CLEAN_HREF = re.compile(r'(href="(?:https://ippatsu-gokaku\.com)?(?:/|[A-Za-z0-9_-])[^"#?:]*?)\.html(?=["#?])')
+
+
 def write(path, html):
+    html = CLEAN_HREF.sub(r"\1", html)
     f = OUT / path.lstrip("/")
     if path.endswith("/"):
         f = f / "index.html"
@@ -300,7 +310,7 @@ def main():
             paths.append(p)
 
     today = date.today().isoformat()
-    urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{today}</lastmod></url>" for p in paths)
+    urls = "".join(f"<url><loc>{SITE}{clean(p)}</loc><lastmod>{today}</lastmod></url>" for p in paths)
     (OUT / "sitemap.xml").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
         encoding="utf-8")
