@@ -148,6 +148,7 @@ a.examlink{color:inherit;text-decoration:none}
 .article .card p{margin:0 0 10px}
 .article .card ul,.article .card ol{margin:0 0 10px;padding-left:1.4em}
 .article .card li{margin:2px 0}
+.article .card .inlinks a{color:var(--c);font-weight:700}
 .tbl{overflow-x:auto;margin:0 0 12px}
 .tbl table{border-collapse:collapse;width:100%;font-size:14px;min-width:280px}
 .tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}

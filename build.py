@@ -127,15 +127,31 @@ def render_blocks(blocks):
             out.append(f'<div class="tbl"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>')
         elif "tip" in b:
             out.append(f'<div class="tip"><strong>現場メモ</strong><span>{escape(b["tip"])}</span></div>')
+        elif "links" in b:
+            # サイト内リンクだけを許可する（[表示する文字, "/で始まるパス"]）
+            items = "".join(f'<li><a href="{escape(h)}">{escape(t)}</a></li>'
+                            for t, h in b["links"] if h.startswith("/") and not h.startswith("//"))
+            out.append(f'<ul class="inlinks">{items}</ul>')
     return "\n".join(out)
 
 
-def article_page(ex, art):
+def related_articles(art, arts, n=4):
+    """同じ資格の別のまとめ記事を、分野の重なりが多い順に n 本選ぶ"""
+    others = [a for a in arts if a["slug"] != art["slug"]]
+    others.sort(key=lambda a: -len(set(a["cats"]) & set(art["cats"])))
+    return others[:n]
+
+
+def article_page(ex, art, arts=()):
     path = f"/{ex['id']}/{art['slug']}.html"
     title = f"{art['title']}｜{NAME}"
     rel = [(i, q) for i, q in enumerate(ex["qs"]) if q["c"] in art["cats"]][:8]
     rel_html = "".join(
         f'<li><a href="q{i + 1:03d}.html"><small>{escape(q["c"])}</small>{escape(q["q"])}</a></li>' for i, q in rel)
+    rel_arts = related_articles(art, arts)
+    rel_arts_html = ('<h2 class="h2">あわせて読みたいまとめ記事</h2><ul class="qlinks">' + "".join(
+        f'<li><a href="{a["slug"]}.html"><small>まとめ</small>{escape(a["title"])}</a></li>' for a in rel_arts)
+        + "</ul>") if rel_arts else ""
     ld = {"@context": "https://schema.org", "@type": "Article", "headline": art["title"],
           "description": art["desc"], "dateModified": date.today().isoformat(),
           "author": {"@type": "Person", "name": f"{NAME} 編集部（家電修理技術者）"},
@@ -153,6 +169,7 @@ def article_page(ex, art):
 <a class="btn pri" href="/#{ex['id']}" style="margin:16px 0">{escape(ex['name'])}を10問まとめて解く</a>
 <h2 class="h2">この記事に関連する問題</h2>
 <ul class="qlinks">{rel_html}</ul>
+{rel_arts_html}
 </main>
 {footer()}
 </body></html>"""
@@ -301,7 +318,7 @@ def main():
         write(p, html)
         paths.append(p)
         for a in arts:
-            p, html = article_page(ex, a)
+            p, html = article_page(ex, a, arts)
             write(p, html)
             paths.append(p)
         for i, q in enumerate(ex["qs"]):
