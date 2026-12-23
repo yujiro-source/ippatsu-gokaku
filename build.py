@@ -66,7 +66,19 @@ def snippet(text, n=60):
     return text if len(text) <= n else text[:n] + "…"
 
 
-def question_page(ex, i, q):
+# 問題の分野に合う記事が足りないときに、先に出すまとめ記事
+GUIDE_FIRST = ("benkyouhou", "shiken-nittei", "kakomon")
+
+
+def question_articles(q, arts, n=4):
+    """問題ページに出すまとめ記事。同じ分野の記事を3本まで出し、残りは勉強法・試験日程などで埋める"""
+    same = [a for a in arts if q["c"] in a["cats"] and a["slug"] not in GUIDE_FIRST][:3]
+    rest = sorted((a for a in arts if a not in same),
+                  key=lambda a: GUIDE_FIRST.index(a["slug"]) if a["slug"] in GUIDE_FIRST else len(GUIDE_FIRST))
+    return (same + rest)[:n]
+
+
+def question_page(ex, i, q, arts=()):
     num = f"{i + 1:03d}"
     path = f"/{ex['id']}/q{num}.html"
     title = f"【{ex['name']}】{q['q']}｜{NAME}"
@@ -86,6 +98,10 @@ def question_page(ex, i, q):
         }],
     }
     extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'
+    q_arts = question_articles(q, arts)
+    q_arts_html = ('<h2 class="h2">あわせて読みたいまとめ記事</h2><ul class="qlinks">' + "".join(
+        f'<li><a href="{a["slug"]}.html"><small>まとめ</small>{escape(a["title"])}</a></li>' for a in q_arts)
+        + "</ul>") if q_arts else ""
     body = f"""<body style="--c:var(--c-{ex['color']})">
 {header()}
 <main class="wrap page">
@@ -104,6 +120,7 @@ def question_page(ex, i, q):
 </div>
 <div class="pager">{prev_link}{next_link}</div>
 </div>
+{q_arts_html}
 </main>
 {footer()}
 </body></html>"""
@@ -327,7 +344,7 @@ def main():
             write(p, html)
             paths.append(p)
         for i, q in enumerate(ex["qs"]):
-            p, html = question_page(ex, i, q)
+            p, html = question_page(ex, i, q, arts)
             write(p, html)
             paths.append(p)
 
