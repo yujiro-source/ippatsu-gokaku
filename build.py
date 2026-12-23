@@ -110,6 +110,10 @@ def question_page(ex, i, q):
     return path, head(title, desc, path, extra) + body
 
 
+# 記事からの外部リンクを許可する公式サイト
+OFFICIAL = ("https://www.aeha.or.jp/",)
+
+
 def render_blocks(blocks):
     out = []
     for b in blocks:
@@ -128,9 +132,10 @@ def render_blocks(blocks):
         elif "tip" in b:
             out.append(f'<div class="tip"><strong>現場メモ</strong><span>{escape(b["tip"])}</span></div>')
         elif "links" in b:
-            # サイト内リンクだけを許可する（[表示する文字, "/で始まるパス"]）
+            # サイト内リンクと、試験の実施機関の公式ページだけを許可する（[表示する文字, "/で始まるパス"]）
             items = "".join(f'<li><a href="{escape(h)}">{escape(t)}</a></li>'
-                            for t, h in b["links"] if h.startswith("/") and not h.startswith("//"))
+                            for t, h in b["links"]
+                            if (h.startswith("/") and not h.startswith("//")) or h.startswith(OFFICIAL))
             out.append(f'<ul class="inlinks">{items}</ul>')
     return "\n".join(out)
 
