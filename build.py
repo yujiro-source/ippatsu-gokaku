@@ -131,6 +131,10 @@ def question_page(ex, i, q, arts=()):
 OFFICIAL = ("https://www.aeha.or.jp/",)
 
 
+# 広告(アフィリエイト)のリンク先として許可するドメイン
+AD_HOSTS = ("https://hb.afl.rakuten.co.jp/", "https://af.moshimo.com/")
+
+
 def render_blocks(blocks):
     out = []
     for b in blocks:
@@ -148,6 +152,13 @@ def render_blocks(blocks):
             out.append(f'<div class="tbl"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>')
         elif "tip" in b:
             out.append(f'<div class="tip"><strong>現場メモ</strong><span>{escape(b["tip"])}</span></div>')
+        elif "ad" in b:
+            # ["表示する文字", "広告のURL"]。広告であることを必ず表示する
+            text, url = b["ad"]
+            if not url.startswith(AD_HOSTS):
+                raise ValueError(f"許可していない広告のURL: {url}")
+            out.append(f'<p><small>以下は広告（アフィリエイトリンク）です。</small><br>'
+                       f'<a href="{escape(url)}" rel="sponsored nofollow noopener" target="_blank">{escape(text)}</a></p>')
         elif "links" in b:
             # サイト内リンクと、試験の実施機関の公式ページだけを許可する（[表示する文字, "/で始まるパス"]）
             items = "".join(f'<li><a href="{escape(h)}">{escape(t)}</a></li>'
